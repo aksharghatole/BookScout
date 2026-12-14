@@ -98,6 +98,14 @@ async function main(){
   assert.equal(await page.locator('#savedList .saved-row').count(),1);
   await page.locator('#shelfAccess').selectOption('linked');
   assert.equal(await page.locator('.saved-row').count(),1);
+  await page.locator('#shelfFilter').selectOption('unread');
+  assert.equal(await page.locator('.saved-row').count(),0);
+  await page.locator('#shelfFilter').selectOption('finished');
+  assert.equal(await page.locator('.saved-row').count(),1);
+  await page.locator('#shelfSearch').fill('no-such-book-xyz');
+  assert.equal(await page.locator('.saved-row').count(),0);
+  await page.locator('#shelfSearch').fill(title);
+  assert.equal(await page.locator('.saved-row').count(),1);
   await page.locator('#shelfAccess').selectOption('missing');
   assert.equal(await page.locator('.saved-row').count(),0);
   await page.locator('#clearShelfFilters').click();
