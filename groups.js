@@ -5,11 +5,11 @@ function groupBooks(books,normalizeIsbn=x=>x||''){
  const groups=[],byIsbn=new Map(),byWork=new Map();
  for(const book of books){
   const isbn=normalizeIsbn(book.isbn),work=workKey(book);
-  let group=(isbn&&byIsbn.get(isbn))||(work&&byWork.get(work));
+  let group=(isbn&&byIsbn.get(isbn))||(!isbn&&work&&byWork.get(work));
   if(!group){group={records:[],representative:book};groups.push(group);}
   group.records.push(book);
   if(isbn&&!byIsbn.has(isbn))byIsbn.set(isbn,group);
-  if(work&&!byWork.has(work))byWork.set(work,group);
+  if(!isbn&&work&&!byWork.has(work))byWork.set(work,group);
  }
  return groups.map(g=>({...g,providers:[...new Set(g.records.map(b=>b.source).filter(Boolean))],free:g.records.some(b=>b.free),formats:[...new Set(g.records.flatMap(b=>(b.accessLinks||[]).map(a=>a.kind)))],minimum:Math.min(...g.records.map(b=>b.free?0:b.retailPrice?.amount??Infinity)),discount:Math.max(...g.records.map(b=>b.discountPct||0))}));
 }
