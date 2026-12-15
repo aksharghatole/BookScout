@@ -5,3 +5,6 @@ test('ISBN matching and unknown author isolation',()=>{assert.equal(groupBooks([
 test('group ordering does not mutate relevance order',()=>{const gs=groupBooks([a,c,b]);assert.equal(orderGroups(gs,'free')[0].free,true);assert.equal(orderGroups(gs,'price')[0].minimum,0);assert.equal(gs[0].representative,a);});
 test('format grouping respects supplied filtered records',()=>{assert.deepEqual(groupBooks([a])[0].formats,[]);assert.deepEqual(groupBooks([b])[0].formats,['epub']);});
 test('offline module and group toggle present',()=>{assert.ok(fs.readFileSync('sw.js','utf8').includes("'./groups.js'"));assert.ok(fs.readFileSync('index.html','utf8').includes('id="groupMatches"'));});
+
+test('explicit language and edition format conflicts remain separate',()=>{const base={...a,language:'en',format:'paperback'};const gs=groupBooks([base,{...base,language:'fr',free:true},{...base,format:'hardcover',free:true},{...base,language:'EN',source:'Other'}]);assert.equal(gs.length,3);assert.equal(gs[0].records.length,2);assert.equal(gs[0].free,false);});
+test('unknown edition metadata does not inherit explicit edition availability',()=>{const base={...a,isbn:undefined,language:'en',format:'paperback'};assert.equal(groupBooks([base,{...base,language:undefined,free:true}]).length,2);});
