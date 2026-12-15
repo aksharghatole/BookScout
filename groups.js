@@ -4,7 +4,9 @@ function workKey(book){const t=canonical(book.title),a=canonical(book.author);re
 function groupBooks(books,normalizeIsbn=x=>x||''){
  const groups=[],byIsbn=new Map(),byWork=new Map();
  for(const book of books){
-  const isbn=normalizeIsbn(book.isbn),work=workKey(book);
+  const language=canonical(book.language),format=canonical(book.format);
+  const rawIsbn=normalizeIsbn(book.isbn),rawWork=workKey(book);
+  const isbn=rawIsbn?JSON.stringify([rawIsbn,language,format]):'',work=rawWork?JSON.stringify([rawWork,language,format]):'';
   let group=(isbn&&byIsbn.get(isbn))||(!isbn&&work&&byWork.get(work));
   if(!group){group={records:[],representative:book};groups.push(group);}
   group.records.push(book);
