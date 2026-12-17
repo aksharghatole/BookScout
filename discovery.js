@@ -65,6 +65,7 @@ function googleAccess(access,sale,region){
  if(pd)for(const kind of ['pdf','epub']){const url=trustedLink(access[kind]?.downloadLink,'google');if(access[kind]?.isAvailable===true&&url)result.push({kind,label:'Download '+kind.toUpperCase(),url});}
  return result;
 }
+function googleFreeOffer(sale,region){return sale?.country===region&&sale.saleability==='FREE'?trustedLink(sale.buyLink,'google'):'';}
 function matchAccess(book,filter){
  if(filter==='all')return true;
  if(filter==='deal')return (book.discountPct||0)>=30;
@@ -73,4 +74,4 @@ function matchAccess(book,filter){
  return Array.isArray(book.accessLinks)&&book.accessLinks.some(x=>x.kind===filter);
 }
 function googleFreeUrl(query,region,exact){return 'https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(exact?'isbn:'+exact:query)+'&country='+encodeURIComponent(region)+'&maxResults=20&printType=books&filter=free-ebooks';}
-const bookDiscovery={discovery,filterDiscovery,sourcePreferences,gutenbergAccess,googleAccess,matchAccess,googleFreeUrl};if(typeof module==='object'&&module.exports)module.exports=bookDiscovery;else globalThis.BookScoutDiscovery=bookDiscovery;
+const bookDiscovery={discovery,filterDiscovery,sourcePreferences,gutenbergAccess,googleAccess,googleFreeOffer,matchAccess,googleFreeUrl};if(typeof module==='object'&&module.exports)module.exports=bookDiscovery;else globalThis.BookScoutDiscovery=bookDiscovery;
