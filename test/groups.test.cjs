@@ -10,3 +10,5 @@ test('explicit language and edition format conflicts remain separate',()=>{const
 test('unknown edition metadata does not inherit explicit edition availability',()=>{const base={...a,isbn:undefined,language:'en',format:'paperback'};assert.equal(groupBooks([base,{...base,language:undefined,free:true}]).length,2);});
 
 test('equivalent edition format labels group without combining distinct formats',()=>{const base={...a,format:'hardcover'};const gs=groupBooks([base,{...base,format:'Hard Back'},{...base,format:'paperback'},{...base,format:'audio book'}]);assert.equal(gs.length,3);assert.equal(gs[0].records.length,2);});
+
+test('unrecognized format names never resolve inherited object properties',()=>{const base={...a,format:'constructor'};const gs=groupBooks([base,{...base,format:'toString'},{...base,format:'constructor',source:'Other'},{...base,format:undefined}]);assert.equal(gs.length,3);assert.equal(gs[0].records.length,2);});
