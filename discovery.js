@@ -57,7 +57,7 @@ function gutenbergAccess(record){
 }
 function googleAccess(access,sale,region){
  if(!access||access.country!==region)return [];
- const pd=access.publicDomain===true||access.accessViewStatus==='FULL_PUBLIC_DOMAIN';
+ const pd=access.publicDomain===true||(access.publicDomain!==false&&access.accessViewStatus==='FULL_PUBLIC_DOMAIN');
  const freeSale=sale?.country===region&&sale.saleability==='FREE';
  const result=[];
  const reader=trustedLink(access.webReaderLink,'google');
