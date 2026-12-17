@@ -8,3 +8,5 @@ test('offline module and group toggle present',()=>{assert.ok(fs.readFileSync('s
 
 test('explicit language and edition format conflicts remain separate',()=>{const base={...a,language:'en',format:'paperback'};const gs=groupBooks([base,{...base,language:'fr',free:true},{...base,format:'hardcover',free:true},{...base,language:'EN',source:'Other'}]);assert.equal(gs.length,3);assert.equal(gs[0].records.length,2);assert.equal(gs[0].free,false);});
 test('unknown edition metadata does not inherit explicit edition availability',()=>{const base={...a,isbn:undefined,language:'en',format:'paperback'};assert.equal(groupBooks([base,{...base,language:undefined,free:true}]).length,2);});
+
+test('equivalent edition format labels group without combining distinct formats',()=>{const base={...a,format:'hardcover'};const gs=groupBooks([base,{...base,format:'Hard Back'},{...base,format:'paperback'},{...base,format:'audio book'}]);assert.equal(gs.length,3);assert.equal(gs[0].records.length,2);});

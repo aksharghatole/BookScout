@@ -1,10 +1,11 @@
 'use strict';
 function canonical(value){return String(value??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu,' ').trim();}
+function editionFormat(value){const key=canonical(value);return ({'paper back':'paperback','softcover':'paperback','soft cover':'paperback','hard cover':'hardcover','hardback':'hardcover','hard back':'hardcover','e book':'ebook','audio book':'audiobook'})[key]||key;}
 function workKey(book){const t=canonical(book.title),a=canonical(book.author);return t&&a&&a!=='unknown'&&a!=='author unavailable'&&t!=='untitled'?JSON.stringify([t,a]):'';}
 function groupBooks(books,normalizeIsbn=x=>x||''){
  const groups=[],byIsbn=new Map(),byWork=new Map();
  for(const book of books){
-  const language=canonical(book.language),format=canonical(book.format);
+  const language=canonical(book.language),format=editionFormat(book.format);
   const rawIsbn=normalizeIsbn(book.isbn),rawWork=workKey(book);
   const isbn=rawIsbn?JSON.stringify([rawIsbn,language,format]):'',work=rawWork?JSON.stringify([rawWork,language,format]):'';
   let group=(isbn&&byIsbn.get(isbn))||(!isbn&&work&&byWork.get(work));
