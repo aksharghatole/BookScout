@@ -18,7 +18,9 @@ async function checkLink(url,fetcher,signal){
  const local=new AbortController(),stop=()=>local.abort();if(signal)signal.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,8000);
  try{const response=await fetcher(url,{method:'HEAD',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:local.signal});return classifyResponse(response);}catch{return 'unverified';}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}
 }
-async function checkBatch(links,{fetcher,signal,onUpdate=()=>{}}){const unique=[...new Set(links.map(x=>x.url).filter(approvedUrl))].slice(0,12);let cursor=0;await Promise.all(Array.from({length:Math.min(3,unique.length)},async()=>{while(cursor<unique.length&&!signal?.aborted){const url=unique[cursor++],status=await checkLink(url,fetcher,signal);if(!signal?.aborted)onUpdate(url,status);}}));}
+function uniqueLinkUrls(links){return [...new Set(links.map(x=>approvedUrl(x.url)).filter(Boolean))];}
+function pendingLinks(links,statuses){return uniqueLinkUrls(links).filter(url=>!statuses.has(url)).map(url=>({url}));}
+async function checkBatch(links,{fetcher,signal,onUpdate=()=>{}}){const unique=uniqueLinkUrls(links).slice(0,12);let cursor=0;await Promise.all(Array.from({length:Math.min(3,unique.length)},async()=>{while(cursor<unique.length&&!signal?.aborted){const url=unique[cursor++],status=await checkLink(url,fetcher,signal);if(!signal?.aborted)onUpdate(url,status);}}));}
 function cleanShelfLinks(value){
  if(!Array.isArray(value))return [];
  const result=[],seen=new Set();for(const x of value.slice(0,40)){
@@ -28,4 +30,4 @@ function cleanShelfLinks(value){
 }
 function captureShelfLinks(book,region,at){return cleanShelfLinks(collectLinks([book]).map(x=>({url:x.url,kind:x.kind,source:x.source,region,savedAt:at})));}
 function readingProgress(value){return Number.isInteger(value)&&value>=0&&value<=100?value:0;}
-const links={approvedUrl,collectLinks,exportCsv,classifyResponse,checkLink,checkBatch,cleanShelfLinks,captureShelfLinks,readingProgress};if(typeof module==='object'&&module.exports)module.exports=links;else globalThis.BookScoutLinks=links;
+const links={approvedUrl,collectLinks,exportCsv,classifyResponse,checkLink,checkBatch,uniqueLinkUrls,pendingLinks,cleanShelfLinks,captureShelfLinks,readingProgress};if(typeof module==='object'&&module.exports)module.exports=links;else globalThis.BookScoutLinks=links;

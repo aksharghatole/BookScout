@@ -16,6 +16,7 @@ const server=http.createServer(async(req,res)=>{
 const title='Pride and Prejudice',author='Jane Austen';
 const google={items:[{id:'g1',volumeInfo:{title,authors:[author]},accessInfo:{country:'IN',publicDomain:true,viewability:'ALL_PAGES',webReaderLink:'https://books.google.com/books?id=g1',pdf:{isAvailable:true,downloadLink:'https://books.google.com/books/download/g1'}},saleInfo:{country:'IN',saleability:'NOT_FOR_SALE'}}]};
 const gutenberg={results:[{id:1342,title,authors:[{name:author}],copyright:false,formats:{'text/html':'https://www.gutenberg.org/ebooks/1342.html.images','application/epub+zip':'https://www.gutenberg.org/ebooks/1342.epub3.images'}}]};
+const batchGoogle={items:Array.from({length:8},(_,i)=>({...google.items[0],id:'batch-'+i,volumeInfo:{title:'Batch Check '+i,authors:[author]},accessInfo:{...google.items[0].accessInfo,webReaderLink:'https://books.google.com/books?id=batch-'+i,pdf:{isAvailable:true,downloadLink:'https://books.google.com/books/download/batch-'+i}}}))};
 const open={docs:[{key:'/works/OL123W',title,author_name:[author]}]};
 async function main(){
  let browser,releaseGutenberg;const delayed=new Promise(r=>releaseGutenberg=r);
@@ -24,14 +25,15 @@ async function main(){
  try{
   browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',acceptDownloads:true});
   await context.addInitScript(()=>{if(!localStorage.getItem('bookscout-source-preferences-v1'))localStorage.setItem('bookscout-source-preferences-v1',JSON.stringify({expandArchive:false,expandWiki:false,expandFree:false,expandAcademic:false,expandApple:false,expandAlternatives:false,groupMatches:true}));localStorage.setItem('bookscout-country','IN')});
-  let openAttempts=0,googleCalls=0,gutenbergCalls=0;
+  let openAttempts=0,googleCalls=0,gutenbergCalls=0;const batchHeads=[];
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(10000);
   await page.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(u.origin===base)return route.continue();
    const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(data)});
-   if(route.request().method()==='HEAD')return route.fulfill({status:200,headers:{'access-control-allow-origin':'*'}});
+   if(route.request().method()==='HEAD'){if(u.href.includes('batch-'))batchHeads.push(u.href);return route.fulfill({status:200,headers:{'access-control-allow-origin':'*'}})}
+    if((u.searchParams.get('q')||u.searchParams.get('search')||'').includes('Batch Check')){if(u.hostname==='www.googleapis.com')return json(batchGoogle);if(u.hostname==='openlibrary.org')return json({docs:[]});if(u.hostname==='gutendex.com')return json({results:[]});}
    if(u.hostname==='www.googleapis.com'){googleCalls++;return json(google);}
    if(u.hostname==='openlibrary.org'){openAttempts++;return json(open,openAttempts===1?503:200);}
    if(u.hostname==='gutendex.com'){gutenbergCalls++;await delayed;return json(gutenberg);}
@@ -56,7 +58,7 @@ async function main(){
   const downloaded=page.waitForEvent('download');await page.locator('#exportLinks').click();
   const file=await downloaded;assert.equal(file.suggestedFilename(),'bookscout-access-links.csv');
   const csv=await fs.readFile(await file.path(),'utf8');assert.match(csv,/gutenberg\.org\/ebooks\/1342\.epub3\.images/);assert.doesNotMatch(csv,/books\.google\.com/);
-  await page.locator('#checkLinks').click();await page.waitForFunction(()=>document.querySelector('#linkSummary').textContent.includes('2 checked'));
+  await page.locator('#checkLinks').click();await page.waitForFunction(()=>document.querySelector('#linkSummary').textContent.includes('2 of 2 unique URLs checked'));
   console.log('PASS: format filtering, CSV download and link check UI');
   await page.locator('#results .save-book').click();assert.match(await page.locator('#savedCount').textContent(),/\(1\)/);
   await page.locator('#shareSearch').click();const share=new URL(await page.locator('#shareLink').inputValue());assert.equal(share.searchParams.get('q'),title);assert.equal(share.searchParams.get('country'),'IN');
@@ -112,6 +114,13 @@ async function main(){
   assert.equal(await page.locator('#shelfAccess').inputValue(),'all');
   assert.equal(await page.locator('.saved-row').count(),1);
   console.log('PASS: shelf filter reset and saved access filtering');
+  await page.locator('#query').fill('Batch Check');await page.locator('#searchForm button[type=submit]').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Prices and access can change'));
+  if(!(await page.locator('#linkPanel').evaluate(el=>el.open)))await page.locator('#linkPanel summary').click();
+  await page.locator('#checkLinks').click();await page.waitForFunction(()=>document.querySelector('#linkSummary').textContent.includes('12 of 16 unique URLs checked')&&!document.querySelector('#checkLinks').disabled);
+  await page.locator('#checkLinks').click();await page.waitForFunction(()=>document.querySelector('#linkSummary').textContent.includes('16 of 16 unique URLs checked')&&document.querySelector('#checkLinks').disabled);
+  assert.equal(batchHeads.length,16);assert.equal(new Set(batchHeads).size,16);
+  console.log('PASS: successive UI link-check batches complete without duplicate requests');
   assert.deepEqual(errors,[],'Browser must not throw uncaught exceptions');
   console.log('PASS: save persistence, share URL, refresh and mobile viewport interaction');
   await context.close();
