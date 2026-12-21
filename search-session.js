@@ -1,12 +1,22 @@
 'use strict';
+function providerError(error){
+ const message=String(error?.message||'');
+ const match=message.match(new RegExp('HTTP\\s+(\\d{3})','i'));
+ if(match){const code=Number(match[1]);if(code===429)return 'Rate limited — wait before retrying.';if(code>=500)return 'Provider server error — try again later.';if(code>=400)return `Provider rejected the request (HTTP ${code}).`;}
+ if(error instanceof SyntaxError)return 'Invalid response format from provider.';
+ if(error?.name==='AbortError')return 'Request timed out or was cancelled.';
+ if(error instanceof TypeError)return 'Network or CORS blocked — the browser cannot distinguish the cause.';
+ return 'Request failed — retry or check the provider status.';
+}
+
 function createSearchSession(sources,{load,active,onUpdate}){
  const states=sources.map(s=>({name:s.name,status:'pending',books:[]}));
- function publish(index){if(active())onUpdate(states.map(s=>({name:s.name,status:s.status,count:s.books.length})),states.flatMap(s=>s.books),index);}
+ function publish(index){if(active())onUpdate(states.map(s=>({name:s.name,status:s.status,count:s.books.length,error:s.error||''})),states.flatMap(s=>s.books),index);}
  async function run(index,retry=false){
   if(!active()||!states[index]||(retry&&states[index].status!=='failed'))return false;
-  const state=states[index];state.status='pending';state.books=[];if(retry)publish(index);
+  const state=states[index];state.status='pending';state.error='';state.books=[];if(retry)publish(index);
   try{const books=await load(sources[index]);if(!active())return false;if(!Array.isArray(books))throw Error('Invalid catalog response');state.books=books;state.status='done';}
-  catch{if(!active())return false;state.status='failed';}
+  catch(error){if(!active())return false;state.status='failed';state.error=providerError(error);}
   publish(index);return state.status==='done';
  }
  let started=false;
