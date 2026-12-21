@@ -1,5 +1,5 @@
 'use strict';
-function canonical(value){return String(value??'').normalize('NFKC').toLowerCase().replace(/[\\s\\p{P}]+/gu,' ').trim();}
+function canonical(value){return String(value??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu,' ').trim();}
 function editionFormat(value){const key=canonical(value);const aliases={'paper back':'paperback','softcover':'paperback','soft cover':'paperback','hard cover':'hardcover','hardback':'hardcover','hard back':'hardcover','e book':'ebook','audio book':'audiobook'};return Object.prototype.hasOwnProperty.call(aliases,key)?aliases[key]:key;}
 function editionLanguage(value){const key=canonical(value);const aliases={eng:'en',english:'en',fra:'fr',fre:'fr',french:'fr',deu:'de',ger:'de',german:'de',spa:'es',spanish:'es',jpn:'ja',japanese:'ja',hin:'hi',hindi:'hi'};return Object.prototype.hasOwnProperty.call(aliases,key)?aliases[key]:key;}
 function workKey(book){const t=canonical(book.title),a=canonical(book.author);return t&&a&&a!=='unknown'&&a!=='author unavailable'&&t!=='untitled'?JSON.stringify([t,a]):'';}
