@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{discovery,googleFreeUrl,gutenbergAccess,googleAccess,matchAccess,filterDiscovery,sourcePreferences}=require('../discovery.js');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{discovery,googleFreeUrl,gutenbergAccess,googleAccess,googleAccessLabel,matchAccess,filterDiscovery,sourcePreferences}=require('../discovery.js');
 test('external queries are encoded and remain on approved hosts',()=>{const q='A & B? # पुस्तक';const links=discovery(q);assert.equal(links.length,25);assert.equal(new URL(links[0].url).searchParams.get('query'),q);assert.equal(new URL(links[1].url).searchParams.get('query'),q);assert.equal(new URL(links[2].url).searchParams.get('q'),q);assert.ok(links.every(x=>new URL(x.url).protocol==='https:'));assert.deepEqual(discovery('  '),[]);});
 test('free Google catalog uses exact ISBN and regional filter',()=>{const url=new URL(googleFreeUrl('Dune','IN','9780306406157'));assert.equal(url.searchParams.get('q'),'isbn:9780306406157');assert.equal(url.searchParams.get('filter'),'free-ebooks');assert.equal(url.searchParams.get('country'),'IN');});
 test('theme and discovery assets are included in offline shell',()=>{new vm.Script(fs.readFileSync('theme.js','utf8'));const sw=fs.readFileSync('sw.js','utf8');assert.ok(sw.includes("'./theme.js'"));assert.ok(sw.includes("'./discovery.js'"));});
@@ -19,3 +19,11 @@ test('research library and publisher leads retain query and category',()=>{const
 require('node:test')('free Google offers require a trusted provider URL and matching region',()=>{const {googleFreeOffer}=require('../discovery.js'),assert=require('node:assert/strict');const sale={country:'IN',saleability:'FREE',buyLink:'https://play.google.com/store/books/details?id=1'};assert.equal(googleFreeOffer(sale,'IN'),sale.buyLink);assert.equal(googleFreeOffer(sale,'US'),'');assert.equal(googleFreeOffer({...sale,buyLink:'https://example.org/free'},'IN'),'');assert.equal(googleFreeOffer({...sale,saleability:'FOR_SALE'},'IN'),'');});
 
 test('explicit non-public-domain metadata blocks contradictory public-domain downloads',()=>{const access={country:'IN',publicDomain:false,accessViewStatus:'FULL_PUBLIC_DOMAIN',viewability:'ALL_PAGES',webReaderLink:'https://books.google.com/books?id=abc',pdf:{isAvailable:true,downloadLink:'https://books.google.com/download/abc'}};assert.deepEqual(googleAccess(access,{},'IN'),[]);assert.deepEqual(googleAccess(access,{country:'IN',saleability:'FREE'},'IN').map(x=>x.kind),['read']);assert.deepEqual(googleAccess({...access,publicDomain:undefined},{},'IN').map(x=>x.kind),['read','pdf']);});
+
+test('Google result labels distinguish full text, free offers, previews and unknown access',()=>{
+ assert.equal(googleAccessLabel([{kind:'read',url:'https://books.google.com/books?id=1'}],false,true,true),'PUBLIC DOMAIN · FULL-TEXT LINK');
+ assert.equal(googleAccessLabel([{kind:'read',url:'https://books.google.com/books?id=1'}],true,true,false),'FULL-TEXT LINK · FREE PROVIDER OFFER');
+ assert.equal(googleAccessLabel([],true,true,false),'FREE EBOOK OFFER · PROVIDER PAGE');
+ assert.equal(googleAccessLabel([],false,true,false),'PREVIEW ONLY · FULL TEXT NOT CONFIRMED');
+ assert.equal(googleAccessLabel([],false,false,false),'ACCESS NOT CONFIRMED');
+});
