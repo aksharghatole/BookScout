@@ -14,3 +14,32 @@ test('equivalent edition format labels group without combining distinct formats'
 test('unrecognized format names never resolve inherited object properties',()=>{const base={...a,format:'constructor'};const gs=groupBooks([base,{...base,format:'toString'},{...base,format:'constructor',source:'Other'},{...base,format:undefined}]);assert.equal(gs.length,3);assert.equal(gs[0].records.length,2);});
 
 test('language aliases group equivalent editions without erasing regional or unknown distinctions',()=>{const base={...a,language:'en'};const gs=groupBooks([base,{...base,language:'eng'},{...base,language:'English'},{...base,language:'en-US'},{...base,language:'fr',free:true},{...base,language:undefined,free:true}]);assert.equal(gs.length,4);assert.equal(gs[0].records.length,3);assert.equal(gs[0].free,false);});
+
+test('edition number and abridged status isolate records even when ISBN is shared',()=>{
+ const base={...a,language:'en',format:'paperback',edition:'First Edition',abridged:false};
+ const same={...base,edition:'first edition',source:'Other catalog'};
+ const second={...base,edition:'Second Edition'};
+ const abridged={...base,abridged:true};
+ const audio={...base,format:'audiobook'};
+ const gs=groupBooks([base,same,second,abridged,audio]);
+ assert.equal(gs.length,4);
+ assert.deepEqual(gs[0].records,[base,same]);
+ assert.deepEqual(gs.slice(1).map(g=>g.records[0]),[second,abridged,audio]);
+});
+test('missing edition and abridged metadata never inherits a declared edition',()=>{
+ const base={...a,isbn:undefined,language:'en',format:'ebook'};
+ const revised={...base,edition:'Revised Edition'};
+ const explicitlyUnabridged={...base,isAbridged:false};
+ const explicitlyAbridged={...base,isAbridged:true};
+ const gs=groupBooks([base,revised,explicitlyUnabridged,explicitlyAbridged]);
+ assert.equal(gs.length,4);
+ assert.deepEqual(gs.map(g=>g.records.length),[1,1,1,1]);
+});
+test('edition and media aliases remain conservative and normalized',()=>{
+ const base={...a,editionNumber:' 2nd  Edition ',format:'audio book'};
+ const same={...base,editionNumber:'2nd Edition',format:'audiobook',source:'Other'};
+ const print={...base,format:'paperback'};
+ const gs=groupBooks([base,same,print]);
+ assert.equal(gs.length,2);
+ assert.deepEqual(gs[0].records,[base,same]);
+});
