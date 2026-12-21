@@ -1,0 +1,6 @@
+# BookScout development guide
+
+Static book discovery and comparison; do not host books or direct users to unauthorized copies. Use documented catalog and lawful provider access only. Clearly distinguish edition, language, availability, price currency and free read/borrow/preview status. Do not invent prices or availability. Local reading list stays local; no account, paid API or secret. Serve `python -m http.server 8000`; run `node --test` on Node 20+. Use mocked provider tests and label live validation independently; do not bypass rate limits.
+
+## Development run
+Review only this repository's open PRs, checks and actionable issues. Prioritize P0, then P1, P2, P3. Fix failing checks and merge eligible PRs only after required checks/reviews pass; refresh main and continue a substantive implementation or regression test after merging. Pending CI does not block safe independent work. Check existing coverage before implementing; use branches and PRs, link the issue and verify the commit, PR head and actual tests. Keep a small actionable backlog, preserve existing features and avoid duplicate issues, status-only runs, destructive operations and paid services. Never touch another repository.
