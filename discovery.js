@@ -66,6 +66,15 @@ function googleAccess(access,sale,region){
  return result;
 }
 function googleFreeOffer(sale,region){return sale?.country===region&&sale.saleability==='FREE'?trustedLink(sale.buyLink,'google'):'';}
+function googleAccessLabel(accessLinks,freeOffer,preview,publicDomain){
+ if(Array.isArray(accessLinks)&&accessLinks.length){
+  if(publicDomain)return 'PUBLIC DOMAIN · FULL-TEXT LINK';
+  return accessLinks.some(x=>x.kind==='read')?'FULL-TEXT LINK · FREE PROVIDER OFFER':'PROVIDER DOWNLOAD LINK';
+ }
+ if(freeOffer)return 'FREE EBOOK OFFER · PROVIDER PAGE';
+ if(preview)return 'PREVIEW ONLY · FULL TEXT NOT CONFIRMED';
+ return 'ACCESS NOT CONFIRMED';
+}
 function matchAccess(book,filter){
  if(filter==='all')return true;
  if(filter==='deal')return (book.discountPct||0)>=30;
@@ -74,4 +83,4 @@ function matchAccess(book,filter){
  return Array.isArray(book.accessLinks)&&book.accessLinks.some(x=>x.kind===filter);
 }
 function googleFreeUrl(query,region,exact){return 'https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(exact?'isbn:'+exact:query)+'&country='+encodeURIComponent(region)+'&maxResults=20&printType=books&filter=free-ebooks';}
-const bookDiscovery={discovery,filterDiscovery,sourcePreferences,gutenbergAccess,googleAccess,googleFreeOffer,matchAccess,googleFreeUrl};if(typeof module==='object'&&module.exports)module.exports=bookDiscovery;else globalThis.BookScoutDiscovery=bookDiscovery;
+const bookDiscovery={discovery,filterDiscovery,sourcePreferences,gutenbergAccess,googleAccess,googleFreeOffer,googleAccessLabel,matchAccess,googleFreeUrl};if(typeof module==='object'&&module.exports)module.exports=bookDiscovery;else globalThis.BookScoutDiscovery=bookDiscovery;
