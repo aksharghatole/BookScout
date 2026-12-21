@@ -88,3 +88,45 @@ The GitHub Actions workflow runs the Node unit suite and a separate Playwright C
 Saving a result stores its allowlisted source-provided reading/download links with the storefront and capture date. The reading shelf offers manual progress from 0–100%, link removal and a Save current access links control on already saved results. Stored links are historical references, not live access verification; no books are downloaded or hosted locally. Shelf fields are optional in the existing backup format and validated during restore, maintaining compatibility with older backups. The browser smoke suite also verifies persistence of saved links and reading progress across reloads.
 
 </details>
+
+
+## Live provider verification worksheet (manual, opt-in)
+
+Fixture-backed CI is not live-provider evidence. Use this worksheet only when a maintainer can run the app in a real browser on both `http://localhost:8000` and the deployed HTTPS origin. Do not treat a provider's fixture test, an HTTP response, or a catalog match as proof of edition identity, regional availability, license or download authorization.
+
+### Reproducible query set
+
+Run these one at a time, recording the exact query type (ISBN or title/author), selected country, enabled providers and timestamp:
+
+- ISBN `9780141439518` — *Pride and Prejudice*, Jane Austen (edition metadata comparison; do not infer that every returned edition is free).
+- ISBN `9780141439761` — *Alice's Adventures in Wonderland*, Lewis Carroll (edition metadata comparison; check returned ISBNs rather than assuming a title match is the same edition).
+- Title/author `The Adventures of Sherlock Holmes Arthur Conan Doyle` — open/public-domain discovery candidate; inspect provider-supplied rights and access fields independently.
+- Negative title query `BookScout live diagnostic no-match 7f3a91` — expected to produce no genuine title match; record any unexpected result for manual review.
+
+Repeat with country settings India, United States and United Kingdom where the provider exposes storefront/region behavior. The country selector is not a VPN and does not establish the user's actual location.
+
+### Observation record
+
+For each query and provider, record: date/time (UTC), origin (localhost or deployed HTTPS), selected country, query type, outcome (success / no match / timeout / rate limited / request rejected / invalid metadata / browser network-or-CORS failure / not run), result count, observed access-link classification, and a short note. Do not paste personal reading history, credentials, response bodies containing unrelated user data, or book files into the report.
+
+### Provider matrix — current evidence status
+
+| Provider | Fixture coverage | Live localhost | Live deployed HTTPS | Notes |
+| --- | --- | --- | --- | --- |
+| Google Books | Automated fixtures only | Not verified | Not verified | Check region/access fields and exact ISBN identity. |
+| Open Library | Automated fixtures only | Not verified | Not verified | Distinguish ISBN edition records from work/title matches. |
+| Gutenberg / Gutendex | Automated fixtures only | Not verified | Not verified | Confirm returned format metadata and applicable public-domain jurisdiction. |
+| Wikisource | Automated fixtures only | Not verified | Not verified | Online text link is not a PDF/EPUB guarantee. |
+| Internet Archive | Automated fixtures only | Not verified | Not verified | Inspect item restrictions and declared license; uploader rights remain unverified. |
+| DOAB | Automated fixtures only | Not verified | Not verified | Live endpoint compatibility and browser CORS remain unverified. |
+| OAPEN | Automated fixtures only | Not verified | Not verified | Live endpoint compatibility and browser CORS remain unverified. |
+| Apple Books | Automated fixtures only | Not verified | Not verified | Optional, rate-limited storefront lookup; browser cross-origin access may block it. |
+
+**Status date: 2026-12-21.** This table records the evidence currently available in the repository, not a claim that live checks were executed on this date. Replace each “Not verified” cell only after recording an actual browser observation with the details above. If a browser reports a generic network failure, do not label it definitively as CORS unless the browser evidence supports that diagnosis.
+
+### Safe execution rules
+
+- Keep the run manual, small, sequential and cancellable; respect documented provider limits and stop on rate limiting.
+- Do not add a proxy, credentials, scraping of restricted pages, or bulk book downloads.
+- Keep fixture tests deterministic and separate from live observations.
+- Classify edition identity, declared license, regional availability and access-link response independently. A successful request or HEAD response never proves copyright authorization or that a complete book can be read/downloaded.
