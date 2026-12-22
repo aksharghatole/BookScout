@@ -4,7 +4,8 @@ function providerError(error){
  const match=message.match(new RegExp('HTTP\\s+(\\d{3})','i'));
  if(match){const code=Number(match[1]);if(code===429)return 'Rate limited — wait before retrying.';if(code>=500)return 'Provider server error — try again later.';if(code>=400)return `Provider rejected the request (HTTP ${code}).`;}
  if(error instanceof SyntaxError)return 'Invalid response format from provider.';
- if(error?.name==='AbortError')return 'Request timed out or was cancelled.';
+ if(error?.name==='TimeoutError'||['ETIMEDOUT','ECONNABORTED'].includes(error?.code))return 'Provider timed out — retry or try another source.';
+ if(error?.name==='AbortError')return 'Request was cancelled.';
  if(error instanceof TypeError)return 'Network or CORS blocked — the browser cannot distinguish the cause.';
  return 'Request failed — retry or check the provider status.';
 }
