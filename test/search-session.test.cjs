@@ -14,3 +14,27 @@ test('provider timeouts and user cancellations have distinct diagnostics',async(
 test('ECONNABORTED is reported as a provider timeout, not cancellation',async()=>{let report;const session=createSearchSession([{name:'Catalog'}],{active:()=>true,load:async()=>{throw Object.assign(new Error('socket hang up'),{code:'ECONNABORTED'});},onUpdate:reports=>{report=reports[0];}});await session.start();assert.equal(report.status,'failed');assert.match(report.error,/Provider timed out/);});
 
 test('HTTP 408 is classified as a provider timeout',async()=>{let report;const session=createSearchSession([{name:'Catalog'}],{active:()=>true,load:async()=>{throw Error('HTTP 408 Request Timeout')},onUpdate:reports=>{report=reports[0]}});await session.start();assert.equal(report.status,'failed');assert.match(report.error,/Provider timed out/);});
+
+test('structured HTTP status values use the same actionable provider diagnostics',async()=>{
+ const cases=[
+  [Object.assign(new Error('request failed'),{status:429}),'Rate limited'],
+  [Object.assign(new Error('request failed'),{statusCode:503}),'Provider server error'],
+  [Object.assign(new Error('request failed'),{response:{status:408}}),'Provider timed out'],
+  [Object.assign(new Error('request failed'),{status:404}),'Provider rejected the request']
+ ];
+ for(const [error,expected] of cases){
+  let report;
+  const session=createSearchSession([{name:'Catalog'}],{active:()=>true,load:async()=>{throw error},onUpdate:reports=>{report=reports[0]}});
+  await session.start();
+  assert.equal(report.status,'failed');
+  assert.match(report.error,new RegExp(expected));
+ }
+});
+
+test('invalid structured HTTP status does not mask the underlying error category',async()=>{
+ let report;
+ const error=Object.assign(new TypeError('Failed to fetch'),{status:0});
+ const session=createSearchSession([{name:'Catalog'}],{active:()=>true,load:async()=>{throw error},onUpdate:reports=>{report=reports[0]}});
+ await session.start();
+ assert.match(report.error,/Network or CORS blocked/);
+});
