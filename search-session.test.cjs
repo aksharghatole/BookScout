@@ -86,3 +86,15 @@ test('statusCode and nested rate-limit status remain actionable fallbacks',async
  assert.match(await classifiedError({message:'failed',statusCode:408}),/timed out/i);
  assert.match(await classifiedError({message:'failed',status:'invalid',response:{status:429}}),/rate limited/i);
 });
+
+test('HTTP authorization and query failures give actionable provider guidance',async()=>{
+ const cases=[
+  [401,/requires authentication/i],
+  [403,/denied browser access/i],
+  [404,/endpoint was not found/i],
+  [400,/try a title, author or exact ISBN/i]
+ ];
+ for(const [status,expected] of cases){
+  assert.match(await classifiedError(Object.assign(new Error('request failed'),{status})),expected);
+ }
+});
