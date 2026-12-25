@@ -6,7 +6,16 @@ function providerError(error){
  // codes that describe an earlier request rather than the thrown response.
  const candidates=[error?.response?.status,error?.status,error?.statusCode,match?.[1]];
  const code=candidates.map(value=>typeof value==='number'?value:Number(value)).find(value=>Number.isInteger(value)&&value>=100&&value<=599);
- if(code!==undefined){if(code===429)return 'Rate limited — wait before retrying.';if(code===408)return 'Provider timed out — retry or try another source.';if(code>=500)return 'Provider server error — try again later.';if(code>=400)return `Provider rejected the request (HTTP ${code}).`;}
+ if(code!==undefined){
+  if(code===429)return 'Rate limited — wait before retrying.';
+  if(code===408)return 'Provider timed out — retry or try another source.';
+  if(code===401)return 'Provider requires authentication; try another catalog or open the provider website.';
+  if(code===403)return 'Provider denied browser access (HTTP 403); try another catalog or open the provider website.';
+  if(code===404)return 'Provider endpoint was not found; this catalog may be temporarily unavailable.';
+  if(code===400)return 'Provider rejected the query; try a title, author or exact ISBN.';
+  if(code>=500)return 'Provider server error — try again later.';
+  if(code>=400)return `Provider rejected the request (HTTP ${code}).`;
+ }
  if(error instanceof SyntaxError)return 'Invalid response format from provider.';
  if(error?.name==='TimeoutError'||['ETIMEDOUT','ECONNABORTED'].includes(error?.code))return 'Provider timed out — retry or try another source.';
  if(error?.name==='AbortError')return 'Request was cancelled.';
