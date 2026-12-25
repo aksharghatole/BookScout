@@ -15,8 +15,18 @@ function classifyResponse(response){
 }
 async function checkLink(url,fetcher,signal){
  if(!approvedUrl(url)||signal?.aborted)return 'unverified';
- const local=new AbortController(),stop=()=>local.abort();if(signal)signal.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,8000);
- try{const response=await fetcher(url,{method:'HEAD',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:local.signal});return classifyResponse(response);}catch{return 'unverified';}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}
+ const local=new AbortController(),stop=()=>local.abort();let resolveAbort;
+ const aborted=new Promise(resolve=>{resolveAbort=resolve;});
+ const onAbort=()=>resolveAbort('unverified');
+ local.signal.addEventListener('abort',onAbort,{once:true});
+ if(signal){signal.addEventListener('abort',stop,{once:true});if(signal.aborted)stop();}
+ const timer=setTimeout(stop,8000);
+ try{
+  const request=Promise.resolve().then(()=>fetcher(url,{method:'HEAD',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:local.signal})).then(classifyResponse,()=> 'unverified');
+  return await Promise.race([request,aborted]);
+ }finally{
+  clearTimeout(timer);signal?.removeEventListener('abort',stop);local.signal.removeEventListener('abort',onAbort);
+ }
 }
 function uniqueLinkUrls(links){return [...new Set(links.map(x=>approvedUrl(x.url)).filter(Boolean))];}
 function pendingLinks(links,statuses){return uniqueLinkUrls(links).filter(url=>!statuses.has(url)).map(url=>({url}));}
