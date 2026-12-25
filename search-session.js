@@ -2,7 +2,9 @@
 function providerError(error){
  const message=String(error?.message||'');
  const match=message.match(new RegExp('HTTP\\s+(\\d{3})','i'));
- const candidates=[match?.[1],error?.status,error?.statusCode,error?.response?.status];
+ // Prefer transport metadata: messages may contain stale or nested HTTP
+ // codes that describe an earlier request rather than the thrown response.
+ const candidates=[error?.response?.status,error?.status,error?.statusCode,match?.[1]];
  const code=candidates.map(value=>typeof value==='number'?value:Number(value)).find(value=>Number.isInteger(value)&&value>=100&&value<=599);
  if(code!==undefined){if(code===429)return 'Rate limited — wait before retrying.';if(code===408)return 'Provider timed out — retry or try another source.';if(code>=500)return 'Provider server error — try again later.';if(code>=400)return `Provider rejected the request (HTTP ${code}).`;}
  if(error instanceof SyntaxError)return 'Invalid response format from provider.';
