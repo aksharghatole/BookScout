@@ -67,3 +67,22 @@ test('starting a search twice does not duplicate provider requests',async()=>{
  assert.deepEqual(await first,[true]);
  assert.equal(calls,1);
 });
+
+async function classifiedError(error){
+ let report;
+ const session=createSearchSession([{name:'Provider'}],{
+  active:()=>true,
+  load:async()=>{throw error;},
+  onUpdate:states=>{report=states[0];}
+ });
+ await session.start();
+ return report.error;
+}
+test('invalid top-level status falls back to a valid nested HTTP status',async()=>{
+ const error=Object.assign(new Error('request failed'),{status:'unknown',response:{status:503}});
+ assert.match(await classifiedError(error),/server error/i);
+});
+test('statusCode and nested rate-limit status remain actionable fallbacks',async()=>{
+ assert.match(await classifiedError({message:'failed',statusCode:408}),/timed out/i);
+ assert.match(await classifiedError({message:'failed',status:'invalid',response:{status:429}}),/rate limited/i);
+});
