@@ -11,7 +11,7 @@ function providerError(error){
   if(code===408)return 'Provider timed out — retry or try another source.';
   if(code===401)return 'Provider requires authentication; try another catalog or open the provider website.';
   if(code===403)return 'Provider denied browser access (HTTP 403); try another catalog or open the provider website.';
-  if(code===404)return 'Provider endpoint was not found; this catalog may be temporarily unavailable.';
+  if(code===404)return 'Provider rejected the request: endpoint was not found; this catalog may be temporarily unavailable.';
   if(code===400)return 'Provider rejected the query; try a title, author or exact ISBN.';
   if(code>=500)return 'Provider server error — try again later.';
   if(code>=400)return `Provider rejected the request (HTTP ${code}).`;
